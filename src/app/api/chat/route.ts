@@ -2,35 +2,38 @@ import { google, GoogleGenerativeAIProviderOptions } from "@ai-sdk/google";
 import {
   convertToModelMessages,
   streamText,
-  UIMessage,
+  type UIMessage,
   tool,
   stepCountIs,
-  hasToolCall,
   generateText,
 } from "ai";
 import { findRelevantContent } from "@/lib/ai/retrieval";
 import { z } from "zod";
+import { systemPrompts } from "@/lib/ai/prompts";
 
 // Allow streaming responses up to 30 seconds
 export const maxDuration = 30;
 
 export async function POST(req: Request) {
   const { messages }: { messages: UIMessage[] } = await req.json();
-  google.tools.googleSearch;
+  // allow selecting which system prompt to use via ?prompt=<index>
+  const url = new URL(req.url);
+  const promptParam = url.searchParams.get("prompt");
+  let promptIndex = 0;
+  if (promptParam) {
+    const p = Number(promptParam);
+    if (!Number.isNaN(p) && p >= 0 && p < systemPrompts.length) promptIndex = p;
+  }
   const result = streamText({
-    model: google("gemini-2.5-pro"),
+    // make model configurable via env var; fallback to a sensible default
+    model: google(process.env.GOOGLE_MODEL ?? "gemini-2.5-pro"),
     temperature: 0.2,
     messages: convertToModelMessages(messages),
-    system: `You are a helpful assistant.\
-    Always call the 'getInformation' tool to retrieve \
-    information from the knowledge base.
-    If the question and attachments are in English, or the user explicitly requests an answer in English, \
-    respond in English. Otherwise, respond in Bangla/Bengali ALWAYS.
-    If no relevant information is found, respond with "I don't know."
-    Format your final answer in markdown and LaTeX.`,
+    system: systemPrompts[promptIndex],
     // maxOutputTokens: 512,
     stopWhen: stepCountIs(2),
-    prepareStep: ({ stepNumber, steps }) => {
+    // prepareStep forces the first step to call the tool to retrieve context
+    prepareStep: ({ stepNumber }) => {
       if (stepNumber === 0) {
         return {
           toolChoice: { type: "tool", toolName: "getInformation" }, // MUST call tool now
@@ -58,7 +61,9 @@ export async function POST(req: Request) {
           console.log("Executing getInformation tool with question:", question);
           try {
             const prompt = await generateText({
-              model: google("gemini-2.5-flash"),
+              model: google(
+                process.env.GOOGLE_RERANK_MODEL ?? "gemini-2.5-flash",
+              ),
               messages,
               system: `You are an expert at rewriting user questions into effective search queries for a vector database.\
               Based on the conversation history and the latest user question, formulate a self-contained search query.\
