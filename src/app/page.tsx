@@ -34,6 +34,7 @@ import {
   ToolInput,
   ToolOutput,
 } from "@/components/ai-elements/tool";
+import { Button } from "@/components/ui/button";
 
 type AttachmentUIPart = FileUIPart & {
   id?: string;
@@ -150,7 +151,7 @@ const AttachmentPreview = ({
 };
 
 export default function Chat() {
-  const { messages, sendMessage, status, error } = useChat({
+  const { messages, sendMessage, status, error, setMessages } = useChat({
     transport: new DefaultChatTransport({ api: "/api/chat" }),
   });
   const [text, setText] = useState<string>("");
@@ -173,7 +174,12 @@ export default function Chat() {
 
   return (
     <div className="flex flex-col h-screen overflow-hidden">
-      <h1 className="text-2xl font-semibold">Medical RAG Chat</h1>
+      <header className="flex justify-between items-center border-b bg-background/80 backdrop-blur p-4">
+        <h1 className="text-2xl font-semibold">Medical RAG Chat</h1>
+        <Button variant="ghost" size="sm" onClick={() => setMessages([])}>
+          Clear Chat
+        </Button>
+      </header>
 
       <Conversation className="flex-none grow shrink-1">
         <ConversationContent>
@@ -205,9 +211,9 @@ export default function Chat() {
                             }
                             part={attachment}
                           />
-                        )
+                        ),
                       )}
-                    </div>
+                    </div>,
                   );
                 }
                 return;
@@ -215,12 +221,12 @@ export default function Chat() {
 
               if (part.type === "text") {
                 renderedParts.push(
-                  <Response key={`${m.id}-${idx}`}>{part.text}</Response>
+                  <Response key={`${m.id}-${idx}`}>{part.text}</Response>,
                 );
                 return;
               }
 
-              if (part.type === "tool-getInformation") {
+              if (part.type.startsWith("tool-")) {
                 renderedParts.push(
                   <Tool key={`${m.id}-${idx}`}>
                     <ToolHeader type={part.type} state={part.state} />
@@ -237,7 +243,7 @@ export default function Chat() {
                         }
                       />
                     </ToolContent>
-                  </Tool>
+                  </Tool>,
                 );
               }
             });
@@ -261,7 +267,7 @@ export default function Chat() {
                       part={attachment}
                     />
                   ))}
-                </div>
+                </div>,
               );
             }
 
