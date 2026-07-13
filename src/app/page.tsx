@@ -2,157 +2,139 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type FileUIPart } from "ai";
-import { PaperclipIcon } from "lucide-react";
-import Image from "next/image";
-import { useRef, useState, type ReactNode } from "react";
+import {
+  PlusIcon,
+  SparklesIcon,
+  StethoscopeIcon,
+  UserIcon,
+} from "lucide-react";
+import { useRef, useState } from "react";
+import {
+  Attachment,
+  AttachmentHoverCard,
+  AttachmentHoverCardContent,
+  AttachmentHoverCardTrigger,
+  AttachmentInfo,
+  AttachmentPreview,
+  AttachmentRemove,
+  Attachments,
+} from "@/components/ai-elements/attachments";
 import {
   Conversation,
   ConversationContent,
   ConversationScrollButton,
 } from "@/components/ai-elements/conversation";
+import { Loader } from "@/components/ai-elements/loader";
 import { Message, MessageContent } from "@/components/ai-elements/message";
-import { Response } from "@/components/ai-elements/response";
 import {
   PromptInput,
   PromptInputActionAddAttachments,
   PromptInputActionMenu,
   PromptInputActionMenuContent,
   PromptInputActionMenuTrigger,
-  PromptInputAttachment,
-  PromptInputAttachments,
-  PromptInputBody,
+  PromptInputFooter,
+  PromptInputHeader,
   type PromptInputMessage,
   PromptInputSubmit,
   PromptInputTextarea,
-  PromptInputToolbar,
   PromptInputTools,
+  usePromptInputAttachments,
 } from "@/components/ai-elements/prompt-input";
-import {
-  Tool,
-  ToolContent,
-  ToolHeader,
-  ToolInput,
-  ToolOutput,
-} from "@/components/ai-elements/tool";
+import { Response } from "@/components/ai-elements/response";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 
-type AttachmentUIPart = FileUIPart & {
-  id?: string;
-  name?: string;
-  contentType?: string;
-  url?: string;
-  data?: string;
-  inlineData?: {
-    data: string;
-    mediaType?: string;
-  };
-};
+const SUGGESTIONS = [
+  "What are the early symptoms of dehydration?",
+  "How can I tell a cold apart from the flu?",
+  "What are common causes of a persistent headache?",
+  "How much water should an adult drink each day?",
+];
 
-const isAttachmentPart = (part: unknown): part is AttachmentUIPart =>
-  typeof part === "object" &&
-  part !== null &&
-  "type" in part &&
-  (part as { type?: string }).type === "file";
+const AssistantAvatar = () => (
+  <Avatar className="size-8 shrink-0 border shadow-sm">
+    <AvatarFallback className="bg-primary/10 text-primary">
+      <StethoscopeIcon className="size-4" />
+    </AvatarFallback>
+  </Avatar>
+);
 
-const getAttachmentMediaType = (part: AttachmentUIPart) =>
-  part.mediaType ?? part.contentType ?? part.inlineData?.mediaType ?? "";
+const UserAvatar = () => (
+  <Avatar className="size-8 shrink-0 border shadow-sm">
+    <AvatarFallback className="bg-secondary text-foreground">
+      <UserIcon className="size-4" />
+    </AvatarFallback>
+  </Avatar>
+);
 
-const getAttachmentUrl = (part: AttachmentUIPart) => {
-  if (typeof part.url === "string") {
-    return part.url;
+// Preview of pending uploads inside the prompt input (before sending).
+const PendingAttachments = () => {
+  const attachments = usePromptInputAttachments();
+
+  if (attachments.files.length === 0) {
+    return null;
   }
 
-  const inlineData = part.inlineData;
-  if (inlineData?.data) {
-    if (inlineData.data.startsWith("data:")) {
-      return inlineData.data;
-    }
-
-    const mediaType =
-      inlineData.mediaType ??
-      part.mediaType ??
-      part.contentType ??
-      "application/octet-stream";
-
-    return `data:${mediaType};base64,${inlineData.data}`;
-  }
-
-  const blobData = part.data;
-  if (blobData) {
-    const mediaType =
-      getAttachmentMediaType(part) || "application/octet-stream";
-    if (blobData.startsWith("data:")) {
-      return blobData;
-    }
-    return `data:${mediaType};base64,${blobData}`;
-  }
-
-  return undefined;
-};
-
-const getAttachmentName = (part: AttachmentUIPart, fallbackIndex: number) =>
-  part.filename ?? part.name ?? `Attachment ${fallbackIndex + 1}`;
-
-const AttachmentPreview = ({
-  part,
-  index,
-}: {
-  part: AttachmentUIPart;
-  index: number;
-}) => {
-  const mediaType = getAttachmentMediaType(part);
-  const url = getAttachmentUrl(part);
-  const name = getAttachmentName(part, index);
-  const isImage = Boolean(url && mediaType.startsWith("image/"));
-
-  if (isImage && url) {
-    return (
-      <a
-        aria-label={name}
-        className="relative block max-w-[14rem] overflow-hidden rounded-lg border border-border bg-background/40 shadow-sm transition hover:brightness-95"
-        href={url}
-        rel="noreferrer"
-        target="_blank"
-      >
-        <Image
-          alt={name}
-          className="h-40 w-full object-cover"
-          height={160}
-          src={url}
-          unoptimized
-          width={224}
-        />
-      </a>
-    );
-  }
-
-  const content = (
-    <div className="flex w-full items-center gap-2 rounded-lg border border-border bg-background/60 px-3 py-2 text-sm text-muted-foreground transition group-hover:bg-background/70">
-      <PaperclipIcon aria-hidden className="size-4 shrink-0" />
-      <span className="line-clamp-2 min-w-0 break-words">{name}</span>
-    </div>
+  return (
+    <PromptInputHeader>
+      <Attachments variant="inline">
+        {attachments.files.map((file) => (
+          <Attachment
+            data={file}
+            key={file.id}
+            onRemove={() => attachments.remove(file.id)}
+          >
+            <AttachmentHoverCard>
+              <AttachmentHoverCardTrigger>
+                <AttachmentPreview />
+              </AttachmentHoverCardTrigger>
+              <AttachmentHoverCardContent>
+                <AttachmentInfo showMediaType />
+              </AttachmentHoverCardContent>
+            </AttachmentHoverCard>
+            <AttachmentInfo />
+            <AttachmentRemove />
+          </Attachment>
+        ))}
+      </Attachments>
+    </PromptInputHeader>
   );
+};
 
-  if (url) {
-    return (
-      <a
-        aria-label={name}
-        className="group block max-w-xs"
-        href={url}
-        rel="noreferrer"
-        target="_blank"
-      >
-        {content}
-      </a>
-    );
+// Preview of attachments that were sent with a message.
+const MessageAttachments = ({
+  messageId,
+  files,
+}: {
+  messageId: string;
+  files: FileUIPart[];
+}) => {
+  if (files.length === 0) {
+    return null;
   }
 
-  return <div className="group block max-w-xs">{content}</div>;
+  return (
+    <Attachments variant="grid">
+      {files.map((file) => {
+        const id = file.url ?? `${messageId}-${file.filename ?? "attachment"}`;
+
+        return (
+          <Attachment data={{ ...file, id }} key={id}>
+            <AttachmentPreview />
+            <AttachmentInfo showMediaType />
+          </Attachment>
+        );
+      })}
+    </Attachments>
+  );
 };
 
 export default function Chat() {
   const { messages, sendMessage, status, error, setMessages } = useChat({
-    transport: new DefaultChatTransport({ api: "/api/chat" }),
+    transport: new DefaultChatTransport({
+      api: "/api/chat",
+      // api: "http://localhost:8081/api/qa/ai-question",
+    }),
   });
   const [text, setText] = useState<string>("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -172,134 +154,135 @@ export default function Chat() {
     setText("");
   };
 
+  const handleSuggestion = (suggestion: string) => {
+    sendMessage({ text: suggestion });
+    setText("");
+  };
+
+  const hasMessages = messages.length > 0;
+  const isThinking = status === "submitted";
+
   return (
-    <div className="flex flex-col h-screen overflow-hidden">
-      <header className="flex justify-between items-center border-b bg-background/80 backdrop-blur p-4">
-        <h1 className="text-2xl font-semibold">Medical RAG Chat</h1>
-        <Button variant="ghost" size="sm" onClick={() => setMessages([])}>
-          Clear Chat
+    <div className="flex h-screen flex-col overflow-hidden bg-muted/20">
+      <header className="flex items-center justify-between border-b bg-background/80 px-4 py-3 backdrop-blur">
+        <div className="flex items-center gap-3">
+          <div className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <StethoscopeIcon className="size-5" />
+          </div>
+          <div className="leading-tight">
+            <h1 className="font-semibold text-base">Medical Assistant</h1>
+            <p className="text-muted-foreground text-xs">
+              AI-powered health Q&amp;A
+            </p>
+          </div>
+        </div>
+        <Button
+          disabled={!hasMessages}
+          onClick={() => setMessages([])}
+          size="sm"
+          variant="ghost"
+        >
+          <PlusIcon className="size-4" />
+          New chat
         </Button>
       </header>
 
       <Conversation className="flex-none grow shrink-1">
-        <ConversationContent>
-          {messages.map((m) => {
-            const parts = m.parts ?? [];
-            const renderedParts: ReactNode[] = [];
-            const attachmentsBuffer: AttachmentUIPart[] = [];
+        <ConversationContent className="mx-auto w-full max-w-3xl">
+          {hasMessages ? (
+            <>
+              {messages.map((m) => {
+                const isUser = m.role === "user";
+                const parts = m.parts ?? [];
+                const fileParts = parts.filter(
+                  (part): part is FileUIPart => part.type === "file",
+                );
 
-            parts.forEach((part, idx) => {
-              if (isAttachmentPart(part)) {
-                attachmentsBuffer.push(part);
-                const next = parts[idx + 1];
-                if (!isAttachmentPart(next)) {
-                  const attachmentsToRender = [...attachmentsBuffer];
-                  attachmentsBuffer.length = 0;
-                  renderedParts.push(
-                    <div
-                      className="flex flex-wrap gap-2"
-                      key={`${m.id}-attachments-${idx}`}
-                    >
-                      {attachmentsToRender.map(
-                        (attachment, attachmentIndex) => (
-                          <AttachmentPreview
-                            index={attachmentIndex}
-                            key={
-                              attachment.id ??
-                              attachment.url ??
-                              `${m.id}-attachment-${idx}-${attachmentIndex}`
-                            }
-                            part={attachment}
-                          />
-                        ),
+                return (
+                  <Message
+                    className="flex-row items-start gap-3"
+                    from={m.role}
+                    key={m.id}
+                  >
+                    {isUser ? <UserAvatar /> : <AssistantAvatar />}
+                    <MessageContent>
+                      <MessageAttachments files={fileParts} messageId={m.id} />
+                      {parts.map((part, idx) =>
+                        part.type === "text" ? (
+                          <Response key={`${m.id}-text-${idx}`}>
+                            {part.text}
+                          </Response>
+                        ) : null,
                       )}
-                    </div>,
-                  );
-                }
-                return;
-              }
-
-              if (part.type === "text") {
-                renderedParts.push(
-                  <Response key={`${m.id}-${idx}`}>{part.text}</Response>,
+                    </MessageContent>
+                  </Message>
                 );
-                return;
-              }
+              })}
 
-              if (part.type.startsWith("tool-")) {
-                renderedParts.push(
-                  <Tool key={`${m.id}-${idx}`}>
-                    <ToolHeader type={part.type} state={part.state} />
-                    <ToolContent>
-                      <ToolInput input={part.input} />
-                      <ToolOutput
-                        errorText={part.errorText}
-                        output={
-                          part.output ? (
-                            <pre className="p-2 text-xs overflow-auto">
-                              {JSON.stringify(part.output, null, 2)}
-                            </pre>
-                          ) : undefined
-                        }
-                      />
-                    </ToolContent>
-                  </Tool>,
-                );
-              }
-            });
-
-            if (attachmentsBuffer.length) {
-              const attachmentsToRender = [...attachmentsBuffer];
-              attachmentsBuffer.length = 0;
-              renderedParts.push(
-                <div
-                  className="flex flex-wrap gap-2"
-                  key={`${m.id}-attachments-tail`}
+              {isThinking ? (
+                <Message
+                  className="flex-row items-start gap-3"
+                  from="assistant"
                 >
-                  {attachmentsToRender.map((attachment, attachmentIndex) => (
-                    <AttachmentPreview
-                      index={attachmentIndex}
-                      key={
-                        attachment.id ??
-                        attachment.url ??
-                        `${m.id}-attachment-tail-${attachmentIndex}`
-                      }
-                      part={attachment}
-                    />
-                  ))}
-                </div>,
-              );
-            }
-
-            return (
-              <Message key={m.id} from={m.role}>
-                <MessageContent>{renderedParts}</MessageContent>
-              </Message>
-            );
-          })}
+                  <AssistantAvatar />
+                  <MessageContent>
+                    <div className="flex items-center gap-2 text-muted-foreground text-sm">
+                      <Loader size={16} />
+                      <span>Thinking…</span>
+                    </div>
+                  </MessageContent>
+                </Message>
+              ) : null}
+            </>
+          ) : (
+            <div className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-12 text-center">
+              <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                <StethoscopeIcon className="size-7" />
+              </div>
+              <div className="space-y-2">
+                <h2 className="font-semibold text-xl">
+                  How can I help you today?
+                </h2>
+                <p className="mx-auto max-w-md text-muted-foreground text-sm">
+                  Ask me about symptoms, conditions, medications, or general
+                  wellness. I'll answer using trusted medical references.
+                </p>
+              </div>
+              <div className="grid w-full max-w-xl grid-cols-1 gap-2 sm:grid-cols-2">
+                {SUGGESTIONS.map((suggestion) => (
+                  <button
+                    className="group flex items-start gap-2 rounded-xl border bg-background p-3 text-left text-sm transition hover:border-primary/50 hover:bg-accent"
+                    key={suggestion}
+                    onClick={() => handleSuggestion(suggestion)}
+                    type="button"
+                  >
+                    <SparklesIcon className="mt-0.5 size-4 shrink-0 text-primary" />
+                    <span>{suggestion}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </ConversationContent>
         <ConversationScrollButton />
       </Conversation>
 
-      <div className="bg-background/80 backdrop-blur border-t">
-        <div className="mx-auto max-w-3xl p-4">
+      <div className="border-t bg-background/80 backdrop-blur">
+        <div className="mx-auto w-full max-w-3xl p-4">
           <PromptInput
-            onSubmit={handleSubmit}
-            className="mt-4"
+            className="rounded-2xl shadow-sm"
             globalDrop
             multiple
+            onSubmit={handleSubmit}
           >
-            <PromptInputBody>
-              <PromptInputAttachments>
-                {(attachment) => <PromptInputAttachment data={attachment} />}
-              </PromptInputAttachments>
-              <PromptInputTextarea
-                onChange={(e) => setText(e.target.value)}
-                ref={textareaRef}
-                value={text}
-              />
-            </PromptInputBody>
-            <PromptInputToolbar>
+            <PendingAttachments />
+            <PromptInputTextarea
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Ask a medical question…"
+              ref={textareaRef}
+              value={text}
+            />
+            <PromptInputFooter>
               <PromptInputTools>
                 <PromptInputActionMenu>
                   <PromptInputActionMenuTrigger />
@@ -308,12 +291,22 @@ export default function Chat() {
                   </PromptInputActionMenuContent>
                 </PromptInputActionMenu>
               </PromptInputTools>
-              <PromptInputSubmit disabled={!text && !status} status={status} />
-            </PromptInputToolbar>
+              <PromptInputSubmit
+                disabled={!text && status !== "streaming"}
+                status={status}
+              />
+            </PromptInputFooter>
           </PromptInput>
           {error ? (
-            <div className="text-sm text-red-600 p-2">{error.message}</div>
-          ) : null}
+            <p className="px-1 pt-2 text-destructive text-sm">
+              {error.message}
+            </p>
+          ) : (
+            <p className="px-1 pt-2 text-center text-muted-foreground text-xs">
+              Medical Assistant can make mistakes. Consult a healthcare
+              professional for medical advice.
+            </p>
+          )}
         </div>
       </div>
     </div>
