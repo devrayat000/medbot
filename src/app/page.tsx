@@ -182,32 +182,33 @@ export default function Chat() {
   const isThinking = status === "submitted";
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-muted/20">
-      <header className="flex items-center justify-between border-b bg-background/80 px-4 py-3 backdrop-blur">
-        <div className="flex items-center gap-3">
-          <div className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/70 text-primary-foreground shadow-sm">
+    <div className="flex h-dvh flex-col overflow-hidden bg-muted/20">
+      <header className="flex items-center justify-between gap-2 border-b bg-background/80 px-3 py-3 backdrop-blur sm:px-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/70 text-primary-foreground shadow-sm">
             <LightbulbIcon className="size-5" />
           </div>
-          <div className="leading-tight">
-            <h1 className="font-semibold text-base">Doubts Bot</h1>
-            <p className="text-muted-foreground text-xs">
+          <div className="min-w-0 leading-tight">
+            <h1 className="truncate font-semibold text-base">Doubts Bot</h1>
+            <p className="truncate text-muted-foreground text-xs">
               Your all-subject doubt solver
             </p>
           </div>
         </div>
         <Button
+          className="shrink-0"
           disabled={!hasMessages}
           onClick={() => setMessages([])}
           size="sm"
           variant="ghost"
         >
           <PlusIcon className="size-4" />
-          New chat
+          <span className="hidden sm:inline">New chat</span>
         </Button>
       </header>
 
       <Conversation className="flex-none grow shrink-1">
-        <ConversationContent className="mx-auto w-full max-w-3xl">
+        <ConversationContent className="mx-auto w-full max-w-3xl gap-6 px-3 py-4 sm:gap-8 sm:px-4">
           {hasMessages ? (
             <>
               {messages.map((m) => {
@@ -254,12 +255,12 @@ export default function Chat() {
               ) : null}
             </>
           ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-12 text-center">
-              <div className="flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/70 text-primary-foreground shadow-sm">
-                <LightbulbIcon className="size-7" />
+            <div className="flex flex-1 flex-col items-center justify-center gap-5 px-2 py-10 text-center sm:gap-6 sm:px-4 sm:py-12">
+              <div className="flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/70 text-primary-foreground shadow-sm sm:size-14">
+                <LightbulbIcon className="size-6 sm:size-7" />
               </div>
               <div className="space-y-2">
-                <h2 className="font-semibold text-xl">
+                <h2 className="font-semibold text-lg sm:text-xl">
                   Got a doubt? Ask away.
                 </h2>
                 <p className="mx-auto max-w-md text-muted-foreground text-sm">
@@ -301,7 +302,7 @@ export default function Chat() {
       </Conversation>
 
       <div className="border-t bg-background/80 backdrop-blur">
-        <div className="mx-auto w-full max-w-3xl p-4">
+        <div className="mx-auto w-full max-w-3xl p-3 sm:p-4">
           <PromptInput
             className="rounded-2xl shadow-sm"
             globalDrop
