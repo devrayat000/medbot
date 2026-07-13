@@ -3,9 +3,12 @@
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type FileUIPart } from "ai";
 import {
+  AtomIcon,
+  DnaIcon,
+  FlaskConicalIcon,
+  LightbulbIcon,
   PlusIcon,
-  SparklesIcon,
-  StethoscopeIcon,
+  SigmaIcon,
   UserIcon,
 } from "lucide-react";
 import { useRef, useState } from "react";
@@ -45,16 +48,32 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 
 const SUGGESTIONS = [
-  "What are the early symptoms of dehydration?",
-  "How can I tell a cold apart from the flu?",
-  "What are common causes of a persistent headache?",
-  "How much water should an adult drink each day?",
+  {
+    icon: AtomIcon,
+    subject: "Physics",
+    text: "Explain Newton's three laws of motion with examples",
+  },
+  {
+    icon: FlaskConicalIcon,
+    subject: "Chemistry",
+    text: "What's the difference between ionic and covalent bonds?",
+  },
+  {
+    icon: DnaIcon,
+    subject: "Biology",
+    text: "How does the human circulatory system work?",
+  },
+  {
+    icon: SigmaIcon,
+    subject: "Math",
+    text: "How do I solve a quadratic equation step by step?",
+  },
 ];
 
 const AssistantAvatar = () => (
   <Avatar className="size-8 shrink-0 border shadow-sm">
     <AvatarFallback className="bg-primary/10 text-primary">
-      <StethoscopeIcon className="size-4" />
+      <LightbulbIcon className="size-4" />
     </AvatarFallback>
   </Avatar>
 );
@@ -166,13 +185,13 @@ export default function Chat() {
     <div className="flex h-screen flex-col overflow-hidden bg-muted/20">
       <header className="flex items-center justify-between border-b bg-background/80 px-4 py-3 backdrop-blur">
         <div className="flex items-center gap-3">
-          <div className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <StethoscopeIcon className="size-5" />
+          <div className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/70 text-primary-foreground shadow-sm">
+            <LightbulbIcon className="size-5" />
           </div>
           <div className="leading-tight">
-            <h1 className="font-semibold text-base">Medical Assistant</h1>
+            <h1 className="font-semibold text-base">Doubts Bot</h1>
             <p className="text-muted-foreground text-xs">
-              AI-powered health Q&amp;A
+              Your all-subject doubt solver
             </p>
           </div>
         </div>
@@ -236,30 +255,44 @@ export default function Chat() {
             </>
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-12 text-center">
-              <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                <StethoscopeIcon className="size-7" />
+              <div className="flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/70 text-primary-foreground shadow-sm">
+                <LightbulbIcon className="size-7" />
               </div>
               <div className="space-y-2">
                 <h2 className="font-semibold text-xl">
-                  How can I help you today?
+                  Got a doubt? Ask away.
                 </h2>
                 <p className="mx-auto max-w-md text-muted-foreground text-sm">
-                  Ask me about symptoms, conditions, medications, or general
-                  wellness. I'll answer using trusted medical references.
+                  Stuck on a question from Physics, Chemistry, Biology, Math or
+                  any other subject? Ask Doubts Bot for a clear, step-by-step
+                  explanation.
                 </p>
               </div>
               <div className="grid w-full max-w-xl grid-cols-1 gap-2 sm:grid-cols-2">
-                {SUGGESTIONS.map((suggestion) => (
-                  <button
-                    className="group flex items-start gap-2 rounded-xl border bg-background p-3 text-left text-sm transition hover:border-primary/50 hover:bg-accent"
-                    key={suggestion}
-                    onClick={() => handleSuggestion(suggestion)}
-                    type="button"
-                  >
-                    <SparklesIcon className="mt-0.5 size-4 shrink-0 text-primary" />
-                    <span>{suggestion}</span>
-                  </button>
-                ))}
+                {SUGGESTIONS.map((suggestion) => {
+                  const Icon = suggestion.icon;
+
+                  return (
+                    <button
+                      className="group flex items-start gap-3 rounded-xl border bg-background p-3 text-left transition hover:border-primary/50 hover:bg-accent"
+                      key={suggestion.text}
+                      onClick={() => handleSuggestion(suggestion.text)}
+                      type="button"
+                    >
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <Icon className="size-4" />
+                      </span>
+                      <span className="space-y-0.5">
+                        <span className="block font-medium text-primary text-xs">
+                          {suggestion.subject}
+                        </span>
+                        <span className="block text-foreground text-sm">
+                          {suggestion.text}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -278,7 +311,7 @@ export default function Chat() {
             <PendingAttachments />
             <PromptInputTextarea
               onChange={(e) => setText(e.target.value)}
-              placeholder="Ask a medical question…"
+              placeholder="Ask your doubt from any subject…"
               ref={textareaRef}
               value={text}
             />
@@ -303,8 +336,8 @@ export default function Chat() {
             </p>
           ) : (
             <p className="px-1 pt-2 text-center text-muted-foreground text-xs">
-              Medical Assistant can make mistakes. Consult a healthcare
-              professional for medical advice.
+              Doubts Bot can make mistakes. Double-check important answers
+              before your exam.
             </p>
           )}
         </div>
